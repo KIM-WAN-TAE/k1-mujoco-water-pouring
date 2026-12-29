@@ -16,26 +16,15 @@
 
 </div>
 
-![K1 로봇이 MuJoCo 환경에서 물병을 기울여 컵에 물을 따르는 장면](docs/media/simulation_overview.png)
+## 코드 개요
 
-<div align="center">
-<sub>실제 MuJoCo 시범 명령을 재생해 렌더링한 장면입니다.</sub>
-</div>
+양손으로 병을 열고 컵에 물을 부은 뒤 뚜껑을 다시 닫는 과제입니다. 시범 데이터 점검, MuJoCo 재생, 정책 학습을 따로 실행할 수 있습니다.
 
-## 시뮬레이션
+**주요 기여** · 좌우 배치를 쌍으로 묶어 시범 데이터를 검증하고 동일한 모방학습 정책에서 PPO와 DAPG를 시작합니다. 물을 부은 양과 뚜껑 재체결은 별도로 확인합니다.
 
-물병과 뚜껑을 양손으로 조작하고, 컵에 물을 따른 뒤 병을 다시 닫는 작업을 다룹니다. 시각·관절·촉각 관측을 사용하는 기본 제어와 residual MLP를 연결하고, 같은 조건에서 PPO와 DAPG를 학습·비교합니다.
+[`dataset.py`](validation/dataset.py) · [`rewards.py`](policy/common/rewards.py) · [`pipeline.py`](policy/pipeline.py)
 
-[![MuJoCo 물 따르기 시범 영상 — 클릭하면 MP4 열기](docs/media/water_pouring_demo.gif)](docs/media/water_pouring_demo.mp4)
-
-**[▶ MP4 영상 보기](docs/media/water_pouring_demo.mp4)** · 실제 시간 배속 · 무음<br>
-위 미리보기는 `left_0004` teacher 시범의 재생입니다. 학습된 정책의 독립 평가 성공률을 나타내지 않습니다. 렌더링 출처와 재생 결과는 [시각자료 기록](docs/media/provenance.json)에 보존합니다.
-
-| 시뮬레이션 | 시범 데이터 | 학습 파이프라인 |
-| :--- | :--- | :--- |
-| K1 로봇 · 양손 조작 | 좌 48 + 우 48 에피소드 | BC → PPO / DAPG |
-| 물병 · 뚜껑 · 종이컵 | 좌우 대칭 배치 48쌍 | 288차원 입력 MLP |
-| 목표 80 mL | 채택 범위 75–85 mL | 개발 집합 선택 → 독립 평가 |
+[아키텍처](#system-architecture) · [빠른 실행](#빠른-실행)
 
 ## System architecture
 
@@ -88,12 +77,58 @@ flowchart TB
 | [Pipeline](policy/pipeline.py) | Demonstrations and experiment settings | Initialize from demonstrations and compare policy updates on matched layouts. |
 | [Evaluation record](docs/validation_evidence/evaluation.json) | Independent rollout records | The published sample verifies one execution. The 96 accepted teacher episodes do not measure policy success. |
 
+## 빠른 실행
+
+<details>
+<summary>이 브랜치 내려받기</summary>
+
+```bash
+git clone --branch main --single-branch https://github.com/KIM-WAN-TAE/k1-mujoco-water-pouring.git
+cd k1-mujoco-water-pouring
+```
+
+</details>
+
+**Python 3.12** · 저장소 루트에서 실행합니다.
+
+```bash
+python3 -m validation.dataset --metadata-only
+```
+
+96개 시범과 좌우 48쌍이 일치하면 `status`가 `PASS`입니다. 원본 파일과 해시는 이 모드에서 검사하지 않습니다.
+
+### 실제 구동 조건과 순서
+
+아래 설치 지침에 따라 `./setup.sh --full`을 실행하고 `./run.sh view --headless --output outputs/scene.png`로 장면을 확인합니다. 원본 에피소드를 갖춘 다음 재생과 학습을 진행합니다.
+
+## 시범 재생 화면
+
+![K1 로봇이 MuJoCo 환경에서 물병을 기울여 컵에 물을 따르는 장면](docs/media/simulation_overview.png)
+
+<div align="center">
+<sub>실제 MuJoCo 시범 명령을 재생해 렌더링한 장면입니다.</sub>
+</div>
+
+## 시뮬레이션
+
+물병과 뚜껑을 양손으로 조작하고, 컵에 물을 따른 뒤 병을 다시 닫는 작업을 다룹니다. 시각·관절·촉각 관측을 사용하는 기본 제어와 residual MLP를 연결하고, 같은 조건에서 PPO와 DAPG를 학습·비교합니다.
+
+[![MuJoCo 물 따르기 시범 영상 — 클릭하면 MP4 열기](docs/media/water_pouring_demo.gif)](docs/media/water_pouring_demo.mp4)
+
+**[▶ MP4 영상 보기](docs/media/water_pouring_demo.mp4)** · 실제 시간 배속 · 무음<br>
+위 미리보기는 `left_0004` teacher 시범의 재생입니다. 학습된 정책의 독립 평가 성공률을 나타내지 않습니다. 렌더링 출처와 재생 결과는 [시각자료 기록](docs/media/provenance.json)에 보존합니다.
+
+| 시뮬레이션 | 시범 데이터 | 학습 파이프라인 |
+| :--- | :--- | :--- |
+| K1 로봇 · 양손 조작 | 좌 48 + 우 48 에피소드 | BC → PPO / DAPG |
+| 물병 · 뚜껑 · 종이컵 | 좌우 대칭 배치 48쌍 | 288차원 입력 MLP |
+| 목표 80 mL | 채택 범위 75–85 mL | 개발 집합 선택 → 독립 평가 |
+
 ## 공개 데이터로 검증하기
 
 Python 3.12 표준 라이브러리로 [시범 목록](data/water_pouring_96/index.csv), [메타데이터](data/water_pouring_96/manifest.json), 학습 분할을 대조합니다. GPU나 MuJoCo 설치가 필요 없습니다.
 
 ```bash
-python3 -m validation.dataset --metadata-only
 # 아래 보상 함수와 GAE 테스트에는 NumPy가 필요합니다
 python3 -m pip install numpy
 python3 -m unittest discover -s tests -v

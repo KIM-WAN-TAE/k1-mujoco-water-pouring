@@ -2,11 +2,15 @@
 
 # K1 water pouring in MuJoCo
 
+## Code overview
+
 K1 handles a bottle and cap with both hands, pours toward an 80 mL target and reseals the bottle. A residual MLP uses visual, joint and tactile observations. The training pipeline initializes from demonstrations, then compares PPO and DAPG.
 
-[![Replay of teacher demonstration left_0004](docs/media/water_pouring_demo.gif)](docs/media/water_pouring_demo.mp4)
+**Contribution** · I paired mirrored demonstrations and initialized PPO and DAPG from identical behavior-cloned weights. Pour volume and successful resealing are evaluated separately.
 
-[Full MP4](docs/media/water_pouring_demo.mp4) · [Rendering provenance](docs/media/provenance.json) · This is a teacher replay. Independent learned-policy evaluation is separate.
+[`dataset.py`](validation/dataset.py) · [`rewards.py`](policy/common/rewards.py) · [`pipeline.py`](policy/pipeline.py)
+
+[Architecture](#system-architecture) · [Quick start](#quick-start)
 
 ## System architecture
 
@@ -59,10 +63,39 @@ flowchart TB
 | [Pipeline](policy/pipeline.py) | Demonstrations and experiment settings | Initialize from demonstrations and compare policy updates on matched layouts. |
 | [Evaluation record](docs/validation_evidence/evaluation.json) | Independent rollout records | The published sample verifies one execution. The 96 accepted teacher episodes do not measure policy success. |
 
-## Reproduce the dataset summary
+## Quick start
+
+<details>
+<summary>Get this branch</summary>
+
+```bash
+git clone --branch main --single-branch https://github.com/KIM-WAN-TAE/k1-mujoco-water-pouring.git
+cd k1-mujoco-water-pouring
+```
+
+</details>
+
+**Python 3.12** · From the repository root
 
 ```bash
 python3 -m validation.dataset --metadata-only
+```
+
+Expect `PASS` for 96 demonstrations in 48 pairs. This mode skips raw episode files and their hashes.
+
+### Run the full workflow
+
+Follow the installation notes for `./setup.sh --full`, then render a frame with `./run.sh view --headless --output outputs/scene.png`. Replay and training require the original episodes.
+
+## Demonstration
+
+[![Replay of teacher demonstration left_0004](docs/media/water_pouring_demo.gif)](docs/media/water_pouring_demo.mp4)
+
+[Full MP4](docs/media/water_pouring_demo.mp4) · [Rendering provenance](docs/media/provenance.json) · This is a teacher replay. Independent learned-policy evaluation is separate.
+
+## Reproduce the dataset summary
+
+```bash
 python3 -m pip install numpy
 python3 -m unittest discover -s tests -v
 ```
