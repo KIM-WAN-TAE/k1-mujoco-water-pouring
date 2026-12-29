@@ -12,6 +12,11 @@ K1 handles a bottle and cap with both hands, pours toward an 80 mL target and re
 
 Each scene has a mirrored partner. Keeping both sides together makes the training distribution comparable across hands.
 
+[![Learning to pour and reseal](docs/architecture/system.svg)](docs/architecture/system.svg)
+
+<details>
+<summary>View the Mermaid diagram</summary>
+
 ```mermaid
 flowchart TD
 A["Mirrored bottle and cup layouts"] --> B["Teacher rollout and replay"]
@@ -25,6 +30,8 @@ F --> H["Development selection"]
 G --> H
 H --> I["Held-out evaluation"]
 ```
+
+</details>
 
 ### Component interfaces
 
