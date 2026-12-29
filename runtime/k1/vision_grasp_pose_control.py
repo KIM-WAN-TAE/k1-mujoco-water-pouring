@@ -25,10 +25,17 @@ from vision_station import (
 )
 from vision_station_train import station_models
 
+# Populated by vision_release_study.initialize and vision_closing_pipeline.setup before worker execution.
+env: FixedEnv | None = None
+kdata: mj.MjData | None = None
+learned: dict | None = None
+
 DIR = study.OUT / "grasp_pose"
 
 
 def geometry(hand, sensor, tactile, t):
+    if env is None or kdata is None:
+        raise RuntimeError("Worker state missing: env. Initialize the pipeline first.")
     q = sensor[:38]
     physical = flip(q) if hand == "right" else q
     kdata.qpos[env.qidx] = physical
@@ -63,6 +70,8 @@ class GraspFeedback:
             return
         grid = env.trial.robot.tactile.grid(env.data)
         xyz, rot, z = geometry(self.hand, sensor, grid[::-1] if env.right else grid, t)
+        if learned is None:
+            raise RuntimeError("Worker state missing: learned. Initialize the pipeline first.")
         model = learned[self.hand]
         y = ((z - model["mean"]) / model["std"]).clip(-4, 4) @ model["weight"] + model[
             "bias"
@@ -94,5 +103,3 @@ class GraspFeedback:
             ).as_rotvec()
             self.extra = study.clamp_group(self.extra)
         return base + self.extra * np.clip((64 - t) / 24, 0, 1)
-
-

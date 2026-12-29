@@ -1,0 +1,44 @@
+[한국어](README.md) · **English**　 /　[All projects](https://github.com/KIM-WAN-TAE/KIM-WAN-TAE/blob/main/README.en.md)　 /　[CI](https://github.com/KIM-WAN-TAE/k1-mujoco-water-pouring/actions/workflows/checks.yml)
+
+# K1 water pouring in MuJoCo
+
+K1 handles a bottle and cap with both hands, pours toward an 80 mL target and reseals the bottle. A residual MLP uses visual, joint and tactile observations. The training pipeline initializes from demonstrations, then compares PPO and DAPG.
+
+[![Replay of teacher demonstration left_0004](docs/media/water_pouring_demo.gif)](docs/media/water_pouring_demo.mp4)
+
+[Full MP4](docs/media/water_pouring_demo.mp4) · [Rendering provenance](docs/media/provenance.json) · This is a teacher replay. Independent learned-policy evaluation is separate.
+
+## Reproduce the dataset summary
+
+```bash
+python3 -m validation.dataset --metadata-only
+python3 -m pip install numpy
+python3 -m unittest discover -s tests -v
+```
+
+| Accepted teacher episodes | Commands | Observation frames | Captured volume |
+| ---: | ---: | ---: | ---: |
+| 96 across 48 mirrored pairs | 278,028 | 69,548 | Mean 81.59 mL, range 75.34–84.83 mL |
+
+The [collection log](data/water_pouring_96/provenance/source_progress.json) records 161 attempts. Keeping paired layouts balances sides. The [validator](validation/dataset.py) compares the CSV index, manifest and split. It checks both hands, a 75–85 mL window and matching IDs. The public files allow metadata checks only.
+
+## Training and evaluation
+
+1. [Collect and label](data/generation/) teacher trajectories, with 100 Hz control and 25 Hz observations.
+2. [Initialize and run rollouts](policy/pipeline.py) with a 288-dimensional input. Review [reward shaping and GAE](policy/common/rewards.py).
+3. Compare [PPO](policy/ppo/train.py) and [DAPG](policy/dapg/natural_gradient.py). The [update smoke test](docs/validation_evidence/updates.json) combines demonstration labels with synthetic rollouts.
+4. Select checkpoints on development data. The [independent evaluation record](docs/validation_evidence/evaluation.json) covers one of 240 cases. It cannot establish the full success rate.
+
+## Full runtime
+
+On Ubuntu 24.04 x86-64 with Python 3.12 and NVIDIA drivers, restore the external packages, native libraries, raw demonstrations and training copies described in the [handoff guide](docs/HANDOFF.md). A Git checkout alone cannot run the following commands.
+
+```bash
+./setup.sh --full
+./run.sh check --hash
+./run.sh replay left_0004 right_2000
+./open_mujoco.sh --play
+./run.sh train --workers 4
+```
+
+[Scene assets](simulation/) · [Technical report](docs/technical_report/) · [Asset sources](docs/asset_sources.json)

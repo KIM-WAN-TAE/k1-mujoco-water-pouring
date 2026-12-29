@@ -27,6 +27,11 @@ from vision_station_train import station_models
 from vision_touch_feedback import encode_input
 from water_contact import relative
 
+# Populated by vision_closing_pipeline.setup before worker execution.
+params: dict | None = None
+shared: object | None = None
+checkpoint: dict | None = None
+
 OUT = ROOT / "rotation_study"
 LIMIT = np.array([0.010, 0.65])
 
@@ -91,6 +96,8 @@ def final_turn(hand, phase, kin, command, amplitude=0.20):
     gain = ramp * ramp * (3 - 2 * ramp) * release * release * (3 - 2 * release)
     if not gain:
         return command
+    if params is None:
+        raise RuntimeError("Worker state missing: params. Initialize the pipeline first.")
     offset = np.array(params[hand]["calibration"]["ref"][1], float)
     if hand == "right":
         offset[1] *= -1
@@ -105,8 +112,8 @@ def final_turn(hand, phase, kin, command, amplitude=0.20):
 
 def init():
     global env, actor
+    if shared is None or checkpoint is None:
+        raise RuntimeError("Worker state missing: shared. Initialize the pipeline first.")
     env = MeasuredEnv(shared)
     actor = restore_actor(checkpoint)
     core.action_scale = lambda t: par.base_scale(t) * par.gain(t)
-
-

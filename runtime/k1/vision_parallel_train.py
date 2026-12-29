@@ -28,6 +28,9 @@ from vision_improve import (
     update,
 )
 
+# Populated by vision_linked before worker execution.
+allowed = None
+
 ROOT = BASE / "parallel"
 ROOT.mkdir(parents=True, exist_ok=True)
 core.OUT = ROOT
@@ -48,7 +51,7 @@ def gain(t):
 
 class Gate:
     def check(self, force=False):
+        if allowed is None:
+            raise RuntimeError("Worker state missing: allowed. Initialize the pipeline first.")
         if not allowed.is_set():
             allowed.wait()
-
-

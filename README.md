@@ -1,3 +1,5 @@
+**한국어** · [English](README.en.md)　 /　[전체 프로젝트](https://github.com/KIM-WAN-TAE)　 /　[CI](https://github.com/KIM-WAN-TAE/k1-mujoco-water-pouring/actions/workflows/checks.yml)
+
 <div align="center">
 
 # K1 · MuJoCo Water Pouring
@@ -34,6 +36,27 @@
 | K1 로봇 · 양손 조작 | 좌 48 + 우 48 에피소드 | BC → PPO / DAPG |
 | 물병 · 뚜껑 · 종이컵 | 좌우 대칭 배치 48쌍 | 288차원 입력 MLP |
 | 목표 80 mL | 채택 범위 75–85 mL | 개발 집합 선택 → 독립 평가 |
+
+## 공개 데이터로 검증하기
+
+Python 3.12 표준 라이브러리로 [시범 목록](data/water_pouring_96/index.csv), [메타데이터](data/water_pouring_96/manifest.json), 학습 분할을 대조합니다. GPU나 MuJoCo 설치가 필요 없습니다.
+
+```bash
+python3 -m validation.dataset --metadata-only
+# 아래 보상 함수와 GAE 테스트에는 NumPy가 필요합니다
+python3 -m pip install numpy
+python3 -m unittest discover -s tests -v
+```
+
+| 채택한 시범 | 제어 명령 | 관측 프레임 | 컵에 담긴 양 |
+| ---: | ---: | ---: | ---: |
+| 48쌍 · 96개 | 278,028 | 69,548 | 평균 81.59 mL · 범위 75.34–84.83 mL |
+
+좌우 중 한쪽만 성공한 배치를 그대로 넣으면 정책이 학습하는 장면 분포가 달라집니다. [수집 기록](data/water_pouring_96/provenance/source_progress.json)에서 161회 시도 중 양손 조건을 모두 충족한 48쌍을 골랐습니다. 검사기는 중복 ID, 한쪽이 빠진 쌍, 부피 기준 이탈과 파일 간 불일치를 검출합니다. 원본 배열의 무결성은 전체 실행본에서 별도로 확인합니다.
+
+**학습 코드 읽기** · [보상과 GAE](policy/common/rewards.py) → [PPO](policy/ppo/train.py) / [DAPG 자연경사](policy/dapg/natural_gradient.py) → [업데이트 검사 결과](docs/validation_evidence/updates.json)
+
+업데이트 검사는 실제 시범과 합성 rollout을 사용합니다. [공개 평가 기록](docs/validation_evidence/evaluation.json)은 독립 평가 240건 중 1건의 실행 확인에 한정되므로 전체 성공률은 제시하지 않습니다.
 
 ## 실행하기
 

@@ -26,6 +26,9 @@ from vision_station import (
 )
 from vision_station_train import station_models
 
+# Populated by vision_closing_pipeline.setup before worker execution.
+selector: dict | None = None
+
 OUT = study.OUT / "release_study"
 
 
@@ -110,6 +113,8 @@ class Context:
             *tips.mean(1).tolist(),
             float(np.linalg.norm(sensor[38:76])),
         ]
+        if selector is None and self.mode in ("selected", "autonomous", "sensor_mlp"):
+            raise RuntimeError("Worker state missing: selector. Initialize the pipeline first.")
         self.choice = (
             terminal.select(selector, self.x)
             if self.mode in ["selected", "autonomous", "sensor_mlp"]
@@ -136,5 +141,3 @@ def initialize():
 
     grasp.env = study.env
     grasp.kdata = mj.MjData(study.env.model)
-
-

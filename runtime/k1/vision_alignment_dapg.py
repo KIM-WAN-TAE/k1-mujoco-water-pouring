@@ -23,6 +23,9 @@ from vision_station import ROOT, SEAT, Guard, atomic_json, core, load, par, torc
 from vision_wide import datasets, sample
 from water_contact import relative
 
+# Populated by vision_linked before worker execution.
+frozen: dict | None = None
+
 DATA = ROOT / "alignment_dapg"
 CONFIRMED_STUDENT = "--confirmed-student" in sys.argv
 ROLE_GATED = "--left-specialist" in sys.argv
@@ -120,6 +123,8 @@ def target(env, estimate):
 
 def init():
     global policy, replay_env, precision, offsets
+    if frozen is None:
+        raise RuntimeError("Worker state missing: frozen. Initialize the pipeline first.")
     previous.initialize()
     previous.head.load_state_dict(frozen)
     policy = Policy().eval()
@@ -308,5 +313,3 @@ def audit_history():
             seeds.add(plan["seed"])
             placements.update(tuple(s["placement"]) for s in plan[field])
     return seeds, placements
-
-
