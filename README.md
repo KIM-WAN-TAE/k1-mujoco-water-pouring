@@ -1,30 +1,24 @@
-**한국어** · [English](README.en.md)　 /　[전체 프로젝트](https://github.com/KIM-WAN-TAE)　 /　[CI](https://github.com/KIM-WAN-TAE/k1-mujoco-water-pouring/actions/workflows/checks.yml)
+**한국어** · [English](README.en.md)　 /　[전체 프로젝트](https://github.com/KIM-WAN-TAE?tab=repositories)　 /　[CI](https://github.com/KIM-WAN-TAE/k1-mujoco-water-pouring/actions/workflows/checks.yml)
 
-<div align="center">
+# K1 · MuJoCo 양손 물 따르기
 
-# K1 · MuJoCo Water Pouring
+## 언제 사용하나요?
 
-**K1 로봇의 양손 물 따르기 시뮬레이션**<br>
-시범 데이터 수집부터 PPO · DAPG 학습, 재생 검증까지
+K1이 양손으로 병을 열고 물을 따른 뒤 뚜껑을 다시 잠그는 동작을 MuJoCo에서 학습합니다. 컵에 물이 잘 들어갔더라도 뚜껑을 비스듬히 끼웠다면 어느 단계에서 실패했는지 따로 확인합니다.
 
-![MuJoCo](https://img.shields.io/badge/Simulation-MuJoCo-006D77?style=flat-square)
-![Python](https://img.shields.io/badge/Python-3.12-3776AB?style=flat-square)
-![PPO · DAPG](https://img.shields.io/badge/RL-PPO%20%C2%B7%20DAPG-725AC1?style=flat-square)
-![Demonstrations](https://img.shields.io/badge/Demonstrations-96-F2A541?style=flat-square)
+> **예시** · 좌우가 뒤바뀐 두 배치에서 각각 80 mL와 70 mL를 받았다면 둘 다 학습 세트에서 제외합니다. 두 시범이 모두 75–85 mL에 들어와야 한 쌍으로 남습니다.
 
-[시뮬레이션](#시뮬레이션) · [실행하기](#실행하기) · [학습과 검증](#학습과-검증) · [프로젝트 구조](#프로젝트-구조)
+## 핵심 기능과 동작 원리
 
-</div>
+| 기능별 코드 | 처리 방식과 결과 |
+| --- | --- |
+| [시범 선별](validation/dataset.py#L13-L74) | 좌우 한 쌍씩 48개 배치를 확보합니다. 96개는 선별한 시범 수이며 학습 정책의 성공 횟수가 아닙니다. |
+| [학습 비교](policy/pipeline.py#L64-L221) | 시범 동작을 따라 하도록 초기 정책을 만든 뒤 같은 가중치에서 PPO와 시범을 추가로 활용하는 DAPG를 시작합니다. |
+| [재체결 평가](policy/common/rewards.py#L8-L34) | 병과 뚜껑의 중심 오차, 축 기울기와 접촉을 함께 평가합니다. 헛도는 경우에는 점수를 깎습니다. |
 
-## 코드 개요
+**주요 기여** · 좌우 데이터 균형을 맞추고 뚜껑 체결 보상을 설계했습니다. 아래 메타데이터 검사만으로 시범 선별 기준을 재현할 수 있습니다.
 
-양손으로 병을 열고 컵에 물을 부은 뒤 뚜껑을 다시 닫는 과제입니다. 시범 데이터 점검, MuJoCo 재생, 정책 학습을 따로 실행할 수 있습니다.
-
-**주요 기여** · 좌우 배치를 쌍으로 묶어 시범 데이터를 검증하고 동일한 모방학습 정책에서 PPO와 DAPG를 시작합니다. 물을 부은 양과 뚜껑 재체결은 별도로 확인합니다.
-
-[`dataset.py`](validation/dataset.py) · [`rewards.py`](policy/common/rewards.py) · [`pipeline.py`](policy/pipeline.py)
-
-[아키텍처](#system-architecture) · [빠른 실행](#빠른-실행)
+[아키텍처](#system-architecture) · [빠른 실행](#빠른-실행) · [시뮬레이션](#시뮬레이션) · [실행하기](#실행하기) · [학습과 검증](#학습과-검증) · [프로젝트 구조](#프로젝트-구조)
 
 ## System architecture
 
@@ -69,13 +63,18 @@ flowchart TB
 
 </details>
 
-### Component interfaces
+<details>
+<summary>Component interfaces and source files</summary>
 
 | Component | Input | Output and design decision |
 | --- | --- | --- |
 | [Dataset validator](validation/dataset.py) | Index, metadata and split records | Check pair completeness, unique IDs and volume bounds before training. |
 | [Pipeline](policy/pipeline.py) | Demonstrations and experiment settings | Initialize from demonstrations and compare policy updates on matched layouts. |
 | [Evaluation record](docs/validation_evidence/evaluation.json) | Independent rollout records | The published sample verifies one execution. The 96 accepted teacher episodes do not measure policy success. |
+
+[`dataset.py`](validation/dataset.py) · [`rewards.py`](policy/common/rewards.py) · [`pipeline.py`](policy/pipeline.py)
+
+</details>
 
 ## 빠른 실행
 

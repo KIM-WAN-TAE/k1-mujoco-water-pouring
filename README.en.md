@@ -1,14 +1,22 @@
-[한국어](README.md) · **English**　 /　[All projects](https://github.com/KIM-WAN-TAE/KIM-WAN-TAE/blob/main/README.en.md)　 /　[CI](https://github.com/KIM-WAN-TAE/k1-mujoco-water-pouring/actions/workflows/checks.yml)
+[한국어](README.md) · **English**　 /　[All projects](https://github.com/KIM-WAN-TAE?tab=repositories)　 /　[CI](https://github.com/KIM-WAN-TAE/k1-mujoco-water-pouring/actions/workflows/checks.yml)
 
 # K1 water pouring in MuJoCo
 
-## Code overview
+## When to use it
 
-K1 handles a bottle and cap with both hands, pours toward an 80 mL target and reseals the bottle. A residual MLP uses visual, joint and tactile observations. The training pipeline initializes from demonstrations, then compares PPO and DAPG.
+K1 learns to open a bottle, pour water and replace the cap in MuJoCo. A good pour can still end with a crooked cap, so the pipeline checks the pour and the closing motion separately.
 
-**Contribution** · I paired mirrored demonstrations and initialized PPO and DAPG from identical behavior-cloned weights. Pour volume and successful resealing are evaluated separately.
+> **Example** · If mirrored layouts yield 80 mL and 70 mL, both demonstrations are excluded. A pair is kept only when both pours fall within 75–85 mL.
 
-[`dataset.py`](validation/dataset.py) · [`rewards.py`](policy/common/rewards.py) · [`pipeline.py`](policy/pipeline.py)
+## How it works
+
+| Source by feature | What the code does |
+| --- | --- |
+| [Select pairs](validation/dataset.py#L13-L74) | Keep 48 mirrored pairs. The 96 demonstrations describe training data, not successful policy evaluations. |
+| [Compare policies](policy/pipeline.py#L64-L221) | Clone the demonstrations once. Start PPO and demonstration-augmented policy gradient (DAPG) from identical weights. |
+| [Score closure](policy/common/rewards.py#L8-L34) | Combine offset, tilt and contact. Penalize false turns where rotation fails to seat the cap. |
+
+**My contribution** · I balanced the mirrored layouts and designed the cap-seating reward. The metadata check below reproduces the selection rules without replaying every episode.
 
 [Architecture](#system-architecture) · [Quick start](#quick-start)
 
@@ -55,13 +63,18 @@ flowchart TB
 
 </details>
 
-### Component interfaces
+<details>
+<summary>Component interfaces and source files</summary>
 
 | Component | Input | Output and design decision |
 | --- | --- | --- |
 | [Dataset validator](validation/dataset.py) | Index, metadata and split records | Check pair completeness, unique IDs and volume bounds before training. |
 | [Pipeline](policy/pipeline.py) | Demonstrations and experiment settings | Initialize from demonstrations and compare policy updates on matched layouts. |
 | [Evaluation record](docs/validation_evidence/evaluation.json) | Independent rollout records | The published sample verifies one execution. The 96 accepted teacher episodes do not measure policy success. |
+
+[`dataset.py`](validation/dataset.py) · [`rewards.py`](policy/common/rewards.py) · [`pipeline.py`](policy/pipeline.py)
+
+</details>
 
 ## Quick start
 
