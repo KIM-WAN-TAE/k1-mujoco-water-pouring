@@ -39,25 +39,35 @@
 
 ## System architecture
 
-Each scene has a mirrored partner. Keeping both sides together makes the training distribution comparable across hands.
+Both hands must pass the volume check for a layout to enter the dataset. The 96 teacher demonstrations measure data collection. The published evaluation covers one learned-policy rollout.
 
-[![Learning to pour and reseal](docs/architecture/system.svg)](docs/architecture/system.svg)
+[![Paired demonstrations and policy evaluation](docs/architecture/system.svg)](docs/architecture/system.svg)
 
 <details>
-<summary>Mermaid 다이어그램 펼치기</summary>
+<summary>View the Mermaid diagram</summary>
 
 ```mermaid
-flowchart TD
-A["Mirrored bottle and cup layouts"] --> B["Teacher rollout and replay"]
-B --> C{"Both pours within 75 to 85 mL?"}
-C -->|Yes| D["48 accepted pairs"]
-C -->|No| X["Exclude unpaired layouts"]
-D --> E["Behavior cloning"]
-E --> F["PPO"]
-E --> G["DAPG"]
-F --> H["Development selection"]
-G --> H
-H --> I["Held-out evaluation"]
+flowchart TB
+    A(["Left-hand rollout · 100 Hz control · 25 Hz observations"])
+    B(["Mirrored right-hand rollout · 100 Hz control · 25 Hz observations"])
+    C{"validation.dataset · Matched IDs · both pours within 75–85 mL?"}
+    D[("48 mirrored pairs · 96 teacher episodes")]
+    E(["Exclude layout · Missing partner or out of range"])
+    F["Behavior cloning · Residual MLP · 288 inputs"]
+    G["PPO · Clipped policy update"]
+    H["DAPG · Natural gradient + demonstrations"]
+    I{"Development split · Select checkpoints"}
+    J(["Held-out evaluation · Published record · 1 of 240 cases"])
+    A -->|"left ID"| C
+    B -->|"right ID"| C
+    C -->|"accept pair"| D
+    C -->|"reject"| E
+    D -->|"training split"| F
+    F -->|"initialize"| G
+    F -->|"initialize"| H
+    G -->|"rollouts"| I
+    H -->|"rollouts"| I
+    I -->|"selected policy"| J
 ```
 
 </details>
