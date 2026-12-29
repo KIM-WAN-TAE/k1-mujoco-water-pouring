@@ -8,6 +8,32 @@ K1 handles a bottle and cap with both hands, pours toward an 80 mL target and re
 
 [Full MP4](docs/media/water_pouring_demo.mp4) · [Rendering provenance](docs/media/provenance.json) · This is a teacher replay. Independent learned-policy evaluation is separate.
 
+## System architecture
+
+Each scene has a mirrored partner. Keeping both sides together makes the training distribution comparable across hands.
+
+```mermaid
+flowchart TD
+A["Mirrored bottle and cup layouts"] --> B["Teacher rollout and replay"]
+B --> C{"Both pours within 75 to 85 mL?"}
+C -->|Yes| D["48 accepted pairs"]
+C -->|No| X["Exclude unpaired layouts"]
+D --> E["Behavior cloning"]
+E --> F["PPO"]
+E --> G["DAPG"]
+F --> H["Development selection"]
+G --> H
+H --> I["Held-out evaluation"]
+```
+
+### Component interfaces
+
+| Component | Input | Output and design decision |
+| --- | --- | --- |
+| [Dataset validator](validation/dataset.py) | Index, metadata and split records | Check pair completeness, unique IDs and volume bounds before training. |
+| [Pipeline](policy/pipeline.py) | Demonstrations and experiment settings | Initialize from demonstrations and compare policy updates on matched layouts. |
+| [Evaluation record](docs/validation_evidence/evaluation.json) | Independent rollout records | The published sample verifies one execution. The 96 accepted teacher episodes do not measure policy success. |
+
 ## Reproduce the dataset summary
 
 ```bash

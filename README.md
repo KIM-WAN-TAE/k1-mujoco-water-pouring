@@ -37,6 +37,32 @@
 | 물병 · 뚜껑 · 종이컵 | 좌우 대칭 배치 48쌍 | 288차원 입력 MLP |
 | 목표 80 mL | 채택 범위 75–85 mL | 개발 집합 선택 → 독립 평가 |
 
+## System architecture
+
+Each scene has a mirrored partner. Keeping both sides together makes the training distribution comparable across hands.
+
+```mermaid
+flowchart TD
+A["Mirrored bottle and cup layouts"] --> B["Teacher rollout and replay"]
+B --> C{"Both pours within 75 to 85 mL?"}
+C -->|Yes| D["48 accepted pairs"]
+C -->|No| X["Exclude unpaired layouts"]
+D --> E["Behavior cloning"]
+E --> F["PPO"]
+E --> G["DAPG"]
+F --> H["Development selection"]
+G --> H
+H --> I["Held-out evaluation"]
+```
+
+### Component interfaces
+
+| Component | Input | Output and design decision |
+| --- | --- | --- |
+| [Dataset validator](validation/dataset.py) | Index, metadata and split records | Check pair completeness, unique IDs and volume bounds before training. |
+| [Pipeline](policy/pipeline.py) | Demonstrations and experiment settings | Initialize from demonstrations and compare policy updates on matched layouts. |
+| [Evaluation record](docs/validation_evidence/evaluation.json) | Independent rollout records | The published sample verifies one execution. The 96 accepted teacher episodes do not measure policy success. |
+
 ## 공개 데이터로 검증하기
 
 Python 3.12 표준 라이브러리로 [시범 목록](data/water_pouring_96/index.csv), [메타데이터](data/water_pouring_96/manifest.json), 학습 분할을 대조합니다. GPU나 MuJoCo 설치가 필요 없습니다.
