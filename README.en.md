@@ -10,7 +10,7 @@ K1 handles a bottle and cap with both hands, pours toward an 80 mL target and re
 
 ## System architecture
 
-Both hands must pass the volume check for a layout to enter the dataset. The 96 teacher demonstrations measure data collection. The published evaluation covers one learned-policy rollout.
+**Why keep the left and right pours together?** A layout enters the dataset only when both hands pour 75–85 mL on their respective trials. The 48 accepted pairs give 96 teacher demonstrations. PPO and DAPG start from the same cloned policy. The published evaluation covers one independent rollout.
 
 [![Paired demonstrations and policy evaluation](docs/architecture/system.svg)](docs/architecture/system.svg)
 
@@ -19,16 +19,24 @@ Both hands must pass the volume check for a layout to enter the dataset. The 96 
 
 ```mermaid
 flowchart TB
-    A(["Left-hand rollout · 100 Hz control · 25 Hz observations"])
-    B(["Mirrored right-hand rollout · 100 Hz control · 25 Hz observations"])
-    C{"validation.dataset · Matched IDs · both pours within 75–85 mL?"}
+    A(["Left-hand demonstration · 100 Hz control · 25 Hz observations"])
+    B(["Mirrored right-hand demonstration · 100 Hz control · 25 Hz observations"])
+    C{"validation.dataset · Matching IDs and both pours within 75–85 mL?"}
     D[("48 mirrored pairs · 96 teacher episodes")]
     E(["Exclude layout · Missing partner or out of range"])
-    F["Behavior cloning · Residual MLP · 288 inputs"]
-    G["PPO · Clipped policy update"]
-    H["DAPG · Natural gradient + demonstrations"]
-    I{"Development split · Select checkpoints"}
-    J(["Held-out evaluation · Published record · 1 of 240 cases"])
+    F["Behavior cloning · Learn from demonstrations · 288 inputs"]
+    G["PPO · Limit the size of each policy update"]
+    H["DAPG · Use demonstrations during updates"]
+    I{"Checkpoint selection · Compare both policies on development cases"}
+    J(["Held-out evaluation · Published record covers 1 of 240 cases"])
+    classDef source fill:#f2f5f9,stroke:#728399,color:#2b435e,stroke-width:2px
+    class A,B,D source
+    classDef operation fill:#ebf4ff,stroke:#447bbc,color:#123f77,stroke-width:2px
+    class F,G,H operation
+    classDef decision fill:#fff5dc,stroke:#b7761a,color:#7a4505,stroke-width:2px
+    class C,E,I decision
+    classDef result fill:#e4f7f1,stroke:#238270,color:#085949,stroke-width:2px
+    class J result
     A -->|"left ID"| C
     B -->|"right ID"| C
     C -->|"accept pair"| D
