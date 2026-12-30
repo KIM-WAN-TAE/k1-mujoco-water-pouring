@@ -28,15 +28,20 @@ K1이 양손으로 병을 열고 물을 따른 뒤 뚜껑을 다시 잠그는 �
 
 병을 열고 물을 따른 뒤 뚜껑을 다시 닫는 과제입니다. 같은 시범에서 출발한 두 정책이 각 단계를 얼마나 잘 수행하는지 비교합니다.
 
+[![K1 · MuJoCo · 같은 물 따르기 시범으로 두 정책 비교](docs/architecture/system.ko.svg)](docs/architecture/system.ko.svg)
+
+<details>
+<summary>단계별 동작 설명</summary>
+
 1. **좌우 시범 선별** · 한 배치를 좌우로 바꿔 두 번 시연합니다. 양쪽 기록이 모두 있고 각각 컵에 75–85 mL가 들어와야 한 쌍으로 채택합니다. 48쌍이므로 시범은 96개입니다.
 2. **공통 출발점 만들기** · 시범에서 관측과 조작을 짝지어 행동 복제 모델을 학습합니다. 이 가중치를 PPO와 DAPG 양쪽에 똑같이 복사합니다.
 3. **정책 개선** · PPO는 보상을 이용하되 한 번에 정책이 크게 바뀌지 않도록 합니다. DAPG는 시범을 따라 하는 항도 유지합니다. 뚜껑을 닫을 때는 축 정렬과 접촉까지 평가합니다.
 4. **평가 분리** · 개발용 배치에서 체크포인트를 고르고 따로 남겨 둔 배치에서 재생합니다. 공개된 독립 평가 기록은 예정된 240건 중 1건이므로 전체 성공률을 추정할 수 없습니다.
 
-[![K1 · MuJoCo 양손 물 따르기 시스템 구성과 데이터 흐름](docs/architecture/system.svg)](docs/architecture/system.svg)
+</details>
 
 <details>
-<summary>Mermaid 구조도 보기</summary>
+<summary>세부 처리 흐름 보기 · Mermaid</summary>
 
 ```mermaid
 flowchart TB

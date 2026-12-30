@@ -26,15 +26,20 @@ K1 learns to open a bottle, pour water and replace the cap in MuJoCo. A good pou
 
 K1 opens a bottle, pours water and screws the cap back on. Two policies start from the same demonstrations so their performance can be compared stage by stage.
 
+[![K1 · MuJoCo · Comparing policies on paired pours](docs/architecture/system.svg)](docs/architecture/system.svg)
+
+<details>
+<summary>How each step works</summary>
+
 1. **Select mirrored pairs** · Demonstrate each layout with opposite hands. Keep the pair only if both trials exist and each delivers 75–85 mL to the cup. The 48 accepted pairs yield 96 demonstrations.
 2. **Build a common starting point** · Train a behavior-cloning policy on paired observations and actions. Initialize PPO and DAPG with the same weights.
 3. **Improve the policies** · PPO limits each reward-driven update. DAPG also retains a demonstration objective. Recapping rewards account for alignment and contact so the pour alone cannot determine the outcome.
 4. **Separate evaluation** · Select checkpoints on development layouts and replay them on held-out layouts. Only one of 240 planned independent trials is published, which is insufficient to estimate overall success.
 
-[![Paired demonstrations and policy evaluation](docs/architecture/system.svg)](docs/architecture/system.svg)
+</details>
 
 <details>
-<summary>View the Mermaid diagram</summary>
+<summary>View detailed flow · Mermaid</summary>
 
 ```mermaid
 flowchart TB
