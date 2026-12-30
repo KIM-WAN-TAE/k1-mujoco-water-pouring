@@ -26,9 +26,9 @@ K1이 양손으로 병을 열고 물을 따른 뒤 뚜껑을 다시 잠그는 �
 
 **한국어** · [English](README.en.md#system-architecture)
 
-병을 열고 물을 따른 뒤 뚜껑을 다시 닫는 과제입니다. 같은 시범에서 출발한 두 정책이 각 단계를 얼마나 잘 수행하는지 비교합니다.
+좌우 시범이 모두 75–85 mL를 충족한 48쌍으로 행동 복제 모델을 학습하고, **같은 가중치에서 PPO와 DAPG를 시작**합니다. 시범 96개는 학습 자료입니다. 공개된 독립 평가 기록은 1건이므로 두 정책의 성공률을 비교하기에는 부족합니다.
 
-[![K1 · MuJoCo · 같은 물 따르기 시범으로 두 정책 비교](docs/architecture/system.ko.svg)](docs/architecture/system.ko.svg)
+[![K1 · MuJoCo · 같은 초기 정책에서 PPO와 DAPG 비교](docs/architecture/system.ko.svg)](docs/architecture/system.ko.svg)
 
 <details>
 <summary>단계별 동작 설명</summary>

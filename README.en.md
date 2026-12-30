@@ -24,9 +24,9 @@ K1 learns to open a bottle, pour water and replace the cap in MuJoCo. A good pou
 
 [한국어](README.md#시스템-아키텍처) · **English**
 
-K1 opens a bottle, pours water and screws the cap back on. Two policies start from the same demonstrations so their performance can be compared stage by stage.
+Both pours must deliver 75–85 mL for a pair to qualify. The 48 accepted pairs train one model, and **PPO and DAPG start from identical weights**. Only one independent evaluation run is published, so the data cannot establish a success-rate difference.
 
-[![K1 · MuJoCo · Comparing policies on paired pours](docs/architecture/system.svg)](docs/architecture/system.svg)
+[![K1 · MuJoCo · Comparing PPO and DAPG from the same starting policy](docs/architecture/system.svg)](docs/architecture/system.svg)
 
 <details>
 <summary>How each step works</summary>
