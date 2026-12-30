@@ -18,16 +18,25 @@ K1이 양손으로 병을 열고 물을 따른 뒤 뚜껑을 다시 잠그는 �
 
 **주요 기여** · 좌우 데이터 균형을 맞추고 뚜껑 체결 보상을 설계했습니다. 아래 메타데이터 검사만으로 시범 선별 기준을 재현할 수 있습니다.
 
-[아키텍처](#system-architecture) · [빠른 실행](#빠른-실행) · [시뮬레이션](#시뮬레이션) · [실행하기](#실행하기) · [학습과 검증](#학습과-검증) · [프로젝트 구조](#프로젝트-구조)
+[아키텍처](#시스템-아키텍처) · [빠른 실행](#빠른-실행) · [시뮬레이션](#시뮬레이션) · [실행하기](#실행하기) · [학습과 검증](#학습과-검증) · [프로젝트 구조](#프로젝트-구조)
 
-## System architecture
+<a name="system-architecture"></a>
 
-**Why keep the left and right pours together?** A layout enters the dataset only when both hands pour 75–85 mL on their respective trials. The 48 accepted pairs give 96 teacher demonstrations. PPO and DAPG start from the same cloned policy. The published evaluation covers one independent rollout.
+## 시스템 아키텍처
 
-[![Paired demonstrations and policy evaluation](docs/architecture/system.svg)](docs/architecture/system.svg)
+**한국어** · [English](README.en.md#system-architecture)
+
+병을 열고 물을 따른 뒤 뚜껑을 다시 닫는 과제입니다. 같은 시범에서 출발한 두 정책이 각 단계를 얼마나 잘 수행하는지 비교합니다.
+
+1. **좌우 시범 선별** · 한 배치를 좌우로 바꿔 두 번 시연합니다. 양쪽 기록이 모두 있고 각각 컵에 75–85 mL가 들어와야 한 쌍으로 채택합니다. 48쌍이므로 시범은 96개입니다.
+2. **공통 출발점 만들기** · 시범에서 관측과 조작을 짝지어 행동 복제 모델을 학습합니다. 이 가중치를 PPO와 DAPG 양쪽에 똑같이 복사합니다.
+3. **정책 개선** · PPO는 보상을 이용하되 한 번에 정책이 크게 바뀌지 않도록 합니다. DAPG는 시범을 따라 하는 항도 유지합니다. 뚜껑을 닫을 때는 축 정렬과 접촉까지 평가합니다.
+4. **평가 분리** · 개발용 배치에서 체크포인트를 고르고 따로 남겨 둔 배치에서 재생합니다. 공개된 독립 평가 기록은 예정된 240건 중 1건이므로 전체 성공률을 추정할 수 없습니다.
+
+[![K1 · MuJoCo 양손 물 따르기 시스템 구성과 데이터 흐름](docs/architecture/system.svg)](docs/architecture/system.svg)
 
 <details>
-<summary>View the Mermaid diagram</summary>
+<summary>Mermaid 구조도 보기</summary>
 
 ```mermaid
 flowchart TB
@@ -64,15 +73,15 @@ flowchart TB
 </details>
 
 <details>
-<summary>Component interfaces and source files</summary>
+<summary>관련 소스와 인터페이스</summary>
 
-| Component | Input | Output and design decision |
+| 구성 요소 | 입력 | 처리와 출력 |
 | --- | --- | --- |
-| [Dataset validator](validation/dataset.py) | Index, metadata and split records | Check pair completeness, unique IDs and volume bounds before training. |
-| [Pipeline](policy/pipeline.py) | Demonstrations and experiment settings | Initialize from demonstrations and compare policy updates on matched layouts. |
-| [Evaluation record](docs/validation_evidence/evaluation.json) | Independent rollout records | The published sample verifies one execution. The 96 accepted teacher episodes do not measure policy success. |
+| [데이터 검사](validation/dataset.py) | 시범 목록과 메타데이터 | 중복 ID, 좌우 쌍, 물의 양을 확인합니다. |
+| [학습 절차](policy/pipeline.py) | 시범과 실험 설정 | 같은 초기 정책에서 두 방법을 비교합니다. |
+| [평가 기록](docs/validation_evidence/evaluation.json) | 독립 실행 결과 | 공개된 1건과 시범 96개의 용도를 구분합니다. |
 
-[`dataset.py`](validation/dataset.py) · [`rewards.py`](policy/common/rewards.py) · [`pipeline.py`](policy/pipeline.py)
+[`dataset.py`](validation/dataset.py) · [`pipeline.py`](policy/pipeline.py) · [`evaluation.json`](docs/validation_evidence/evaluation.json) · [`rewards.py`](policy/common/rewards.py)
 
 </details>
 
